@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/sonujha78/prodguard-payments-svc
-  tag: sha-9710266
+  tag: sha-36de109
 
 containerPort: 8081
 
