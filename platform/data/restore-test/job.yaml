@@ -1,0 +1,74 @@
+# Proves the latest backup is restorable. Run manually; not applied by `kubectl apply -f platform/data/`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-test
+  namespace: data
+  labels:
+    app.kubernetes.io/name: restore-test
+    app.kubernetes.io/part-of: prodguard
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: restore
+          image: postgres:17-alpine
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              latest=$(ls -1t /backups/orders-*.dump | head -1)
+              echo "restoring $latest"
+              dropdb -h postgres -U "$POSTGRES_USER" --if-exists orders_restore_test
+              createdb -h postgres -U "$POSTGRES_USER" orders_restore_test
+              pg_restore -h postgres -U "$POSTGRES_USER" -d orders_restore_test --no-owner "$latest"
+              echo "rows restored:"
+              psql -h postgres -U "$POSTGRES_USER" -d orders_restore_test -tAc "select count(*) from orders"
+              dropdb -h postgres -U "$POSTGRES_USER" orders_restore_test
+              echo "restore test passed"
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: backups
+              mountPath: /backups
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: postgres-backups
+            readOnly: true
+        - name: tmp
+          emptyDir: {}
