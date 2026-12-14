@@ -30,3 +30,8 @@ vendor/
 .DS_Store
 *.log
 infra/terraform/*-config
+
+# Only encrypted SealedSecrets may be committed from platform/secrets
+!platform/secrets/
+platform/secrets/*
+!platform/secrets/*.sealed.yaml
