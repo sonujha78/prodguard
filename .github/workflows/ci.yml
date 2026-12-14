@@ -137,3 +137,23 @@ jobs:
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=${{ matrix.service }}
+
+  update-gitops:
+    name: Update image tag in GitOps values
+    needs: [build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Bump image tags
+        run: |
+          tag="sha-${GITHUB_SHA::7}"
+          sed -i -E "s/^(  tag: ).*/\1${tag}/" charts/values/orders-api.yaml charts/values/payments-svc.yaml
+          if git diff --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(gitops): deploy ${tag} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
