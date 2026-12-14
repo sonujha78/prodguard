@@ -1,0 +1,29 @@
+services:
+  payments-svc:
+    build: ./apps/payments-svc
+    ports:
+      - "8081:8081"
+    environment:
+      PAYMENT_LATENCY_MS: "${PAYMENT_LATENCY_MS:-0}"
+      PAYMENT_FAILURE_RATE: "${PAYMENT_FAILURE_RATE:-0}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  orders-api:
+    build: ./apps/orders-api
+    ports:
+      - "8080:8080"
+    environment:
+      PAYMENTS_URL: http://payments-svc:8081
+      ENABLE_DEBUG_ENDPOINTS: "${ENABLE_DEBUG_ENDPOINTS:-false}"
+    depends_on:
+      payments-svc:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
