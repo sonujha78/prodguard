@@ -15,6 +15,11 @@ class Settings:
     ready_delay_seconds: float
     enable_debug_endpoints: bool
     log_level: str
+    database_url: str
+    db_pool_max: int
+    db_pool_timeout_seconds: float
+    redis_url: str
+    cache_ttl_seconds: int
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,4 +34,11 @@ class Settings:
             # Incident simulation: memory leak endpoint (OOMKilled)
             enable_debug_endpoints=_bool("ENABLE_DEBUG_ENDPOINTS"),
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
+            # Empty DATABASE_URL means in-memory store (tests, compose)
+            database_url=os.getenv("DATABASE_URL", ""),
+            # Small pool on purpose: used later for the connection-exhaustion incident
+            db_pool_max=int(os.getenv("DB_POOL_MAX", "5")),
+            db_pool_timeout_seconds=float(os.getenv("DB_POOL_TIMEOUT_SECONDS", "3")),
+            redis_url=os.getenv("REDIS_URL", ""),
+            cache_ttl_seconds=int(os.getenv("CACHE_TTL_SECONDS", "60")),
         )

@@ -52,6 +52,13 @@ spec:
               value: {{ $value | quote }}
             {{- end }}
           {{- end }}
+          {{- with .Values.envFromSecrets }}
+          envFrom:
+            {{- range . }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          {{- end }}
           startupProbe:
             httpGet:
               path: {{ .Values.probes.startupPath }}

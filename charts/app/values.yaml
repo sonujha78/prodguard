@@ -36,3 +36,6 @@ ingress:
   enabled: false
   className: nginx
   path: /
+
+# Names of Kubernetes Secrets whose keys are injected as environment variables
+envFromSecrets: []

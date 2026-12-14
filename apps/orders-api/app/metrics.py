@@ -14,3 +14,5 @@ HTTP_DURATION = Histogram(
 
 ORDERS_CREATED = Counter("orders_created_total", "Orders successfully created.")
 ORDERS_FAILED = Counter("orders_failed_total", "Orders that failed.", ["reason"])
+
+CACHE_REQUESTS = Counter("cache_requests_total", "Cache lookups by result.", ["result"])
