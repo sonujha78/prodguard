@@ -16,3 +16,7 @@ resources:
   limits:
     cpu: 200m
     memory: 64Mi
+
+metrics:
+  serviceMonitor:
+    enabled: true

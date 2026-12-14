@@ -39,3 +39,7 @@ ingress:
 
 # Names of Kubernetes Secrets whose keys are injected as environment variables
 envFromSecrets: []
+
+metrics:
+  serviceMonitor:
+    enabled: false
