@@ -1,6 +1,6 @@
 image:
-  repository: prodguard/orders-api
-  tag: 0.2.0
+  repository: ghcr.io/sonujha78/prodguard-orders-api
+  tag: sha-353ff9a
 
 containerPort: 8080
 
