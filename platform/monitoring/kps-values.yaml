@@ -41,12 +41,16 @@ prometheus:
         memory: 1Gi
 
 grafana:
+  grafana.ini:
+    plugins:
+      # Skip startup downloads of optional plugins: saves memory and network
+      preinstall_disabled: true
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
+      memory: 192Mi
     limits:
-      memory: 256Mi
+      memory: 512Mi
 
 kube-state-metrics:
   resources:
