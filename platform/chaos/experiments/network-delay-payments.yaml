@@ -1,0 +1,18 @@
+# Incident: the payments service answers slowly (800 ms). Expect OrdersLatencyP95High after about 5 minutes.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: network-delay-payments
+  namespace: chaos-mesh
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [apps]
+    labelSelectors:
+      app.kubernetes.io/name: payments-svc
+  delay:
+    latency: "800ms"
+    jitter: "50ms"
+    correlation: "50"
+  duration: "10m"

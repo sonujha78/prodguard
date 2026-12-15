@@ -1,0 +1,17 @@
+# Incident: memory pressure inside an orders-api container (limit 256Mi).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: memory-stress-orders
+  namespace: chaos-mesh
+spec:
+  mode: one
+  selector:
+    namespaces: [apps]
+    labelSelectors:
+      app.kubernetes.io/name: orders-api
+  stressors:
+    memory:
+      workers: 1
+      size: "400MB"
+  duration: "10m"

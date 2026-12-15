@@ -31,3 +31,17 @@ dev-forward:
 
 dev-status:
 	./scripts/dev.sh status
+
+.PHONY: chaos-stop load-test validate
+
+incident-%:
+	./scripts/incident.sh $*
+
+chaos-stop:
+	kubectl delete -f platform/chaos/experiments/ --ignore-not-found
+
+load-test:
+	./scripts/loadtest.sh
+
+validate:
+	./scripts/validate.sh

@@ -1,0 +1,14 @@
+# Incident: the cache is down. The app must keep serving (graceful degradation).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: redis-failure
+  namespace: chaos-mesh
+spec:
+  action: pod-failure
+  mode: all
+  selector:
+    namespaces: [data]
+    labelSelectors:
+      app.kubernetes.io/name: redis
+  duration: "10m"

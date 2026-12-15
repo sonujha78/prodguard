@@ -1,0 +1,21 @@
+# Incident: orders-api cannot reach Postgres. Expect OrdersDatabaseErrors and failing readiness.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: partition-postgres
+  namespace: chaos-mesh
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces: [apps]
+    labelSelectors:
+      app.kubernetes.io/name: orders-api
+  direction: both
+  target:
+    mode: all
+    selector:
+      namespaces: [data]
+      labelSelectors:
+        app.kubernetes.io/name: postgres
+  duration: "10m"
