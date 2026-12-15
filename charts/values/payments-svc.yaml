@@ -7,7 +7,7 @@ containerPort: 8081
 env:
   PORT: "8081"
   PAYMENT_LATENCY_MS: "0"
-  PAYMENT_FAILURE_RATE: "0"
+  PAYMENT_FAILURE_RATE: "1"
 
 resources:
   requests:
