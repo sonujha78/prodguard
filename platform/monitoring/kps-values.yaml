@@ -41,6 +41,11 @@ prometheus:
         memory: 1Gi
 
 grafana:
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
   grafana.ini:
     plugins:
       # Skip startup downloads of optional plugins: saves memory and network
