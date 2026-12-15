@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."
 hpa_log=$(mktemp)
 ( while true; do
-    echo "$(date +%H:%M:%S) $(kubectl get hpa orders-api -n apps --no-headers 2>/dev/null | awk '{print "target=" $3 " replicas=" $6}')" >> "$hpa_log"
+    echo "$(date +%H:%M:%S) $(kubectl get hpa orders-api -n apps -o jsonpath='cpu={.status.currentMetrics[0].resource.current.averageUtilization}% replicas={.status.currentReplicas}/{.status.desiredReplicas}' 2>/dev/null)" >> "$hpa_log"
     sleep 15
   done ) &
 hpid=$!

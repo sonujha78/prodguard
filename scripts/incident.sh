@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Run one chaos experiment end to end and write a timeline report to docs/incidents/.
 # Usage: ./scripts/incident.sh <experiment> [chaos-seconds]
-set -u
 cd "$(dirname "$0")/.."
 name="${1:-}"
 file="platform/chaos/experiments/$name.yaml"
@@ -24,11 +23,17 @@ firing() {
     --data-urlencode 'query=ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor"}' \
     | python3 -c 'import json,sys; print("\n".join(sorted({r["metric"]["alertname"] for r in json.load(sys.stdin)["data"]["result"]})))' 2>/dev/null
 }
+restarts() {
+  kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{"\t"}{range .status.containerStatuses[*]}{.name}={.restartCount}/{.lastState.terminated.reason}{" "}{end}{"\n"}{end}' 2>/dev/null | sort
+}
 
 mkdir -p docs/incidents
 report="docs/incidents/$(date +%Y%m%d-%H%M)-$name.md"
-tlog=$(mktemp)
-declare -A seen
+tlog=$(mktemp); seenf=$(mktemp); rb=$(mktemp); ra=$(mktemp)
+pre=" $(firing | tr '\n' ' ') "
+restarts > "$rb"
+[ "$pre" != "  " ] && echo "ध्यान: ये alerts पहले से बज रहे थे, गिनती से बाहर:$pre"
+
 ./scripts/traffic.sh $((dur + 150)) > "$tlog" 2>&1 &
 tpid=$!
 sleep 15
@@ -37,7 +42,11 @@ kubectl apply -f "$file" > /dev/null || { echo "apply फेल"; kill "$tpid"; 
 echo "chaos शुरू: $name ($dur सेकंड)"
 while [ $((SECONDS - t0)) -lt "$dur" ]; do
   for a in $(firing); do
-    if [ -z "${seen[$a]:-}" ]; then seen[$a]=$((SECONDS - t0)); echo "  +${seen[$a]}s  alert बजा: $a"; fi
+    case "$pre" in *" $a "*) continue ;; esac
+    if ! grep -q "^$a " "$seenf"; then
+      echo "$a +$((SECONDS - t0))s" >> "$seenf"
+      echo "  +$((SECONDS - t0))s  alert बजा: $a"
+    fi
   done
   sleep 10
 done
@@ -52,6 +61,7 @@ while [ $((SECONDS - t1)) -lt 150 ]; do
   sleep 3
 done
 wait "$tpid" 2>/dev/null
+restarts > "$ra"
 {
   echo "# Incident run: $name"
   echo
@@ -60,10 +70,15 @@ wait "$tpid" 2>/dev/null
   if [ "$rec" -ge 0 ]; then echo "- first successful order after chaos removed: +${rec}s"; else echo "- first successful order after chaos removed: not within 150s"; fi
   echo
   echo "## Alerts that fired (seconds after chaos start)"
-  if [ "${#seen[@]}" -eq 0 ]; then echo "- none"; else for a in "${!seen[@]}"; do echo "- $a: +${seen[$a]}s"; done | sort; fi
+  echo "- already firing before the run (ignored):${pre}"
+  if [ -s "$seenf" ]; then sed 's/^/- /; s/ +/: +/' "$seenf"; else echo "- none"; fi
   echo
   echo "## Traffic during the run (one request per second)"
   tail -1 "$tlog" | sed 's/^/- /'
+  echo
+  echo "## Containers that restarted during the run"
+  d=$(diff "$rb" "$ra" | grep '^>' | sed 's/^> //' | grep -E '=[1-9][0-9]*/')
+  if [ -n "$d" ]; then echo "$d" | sed 's/^/    /'; else echo "    none"; fi
   echo
   echo "## Remediator audit log (last 15 minutes)"
   kubectl logs -n apps deploy/remediator --since=15m 2>/dev/null | grep '"event"' | cut -c1-230 | sed 's/^/    /'
