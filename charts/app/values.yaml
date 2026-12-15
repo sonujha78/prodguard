@@ -43,3 +43,11 @@ envFromSecrets: []
 metrics:
   serviceMonitor:
     enabled: false
+  podMonitor:
+    enabled: false
+
+# Canary delivery with Argo Rollouts (replaces the Deployment when enabled)
+rollout:
+  enabled: false
+  errorRatioThreshold: 0.05
+  prometheusAddress: http://kps-prometheus.monitoring.svc.cluster.local:9090

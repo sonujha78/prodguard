@@ -1,0 +1,25 @@
+{{- if .Values.rollout.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ .Release.Name }}-canary-health
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: canary-5xx-ratio
+      initialDelay: 45s
+      interval: 15s
+      count: 4
+      failureLimit: 0
+      successCondition: "len(result) == 0 || result[0] < {{ .Values.rollout.errorRatioThreshold }}"
+      provider:
+        prometheus:
+          address: {{ .Values.rollout.prometheusAddress }}
+          query: |
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",job="{{ .Release.Name }}",pod=~"{{ .Release.Name }}-{{`{{args.canary-hash}}`}}-.*",path="/orders",method="POST",status=~"5.."}[1m]))
+            /
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",job="{{ .Release.Name }}",pod=~"{{ .Release.Name }}-{{`{{args.canary-hash}}`}}-.*",path="/orders",method="POST"}[1m]))
+{{- end }}

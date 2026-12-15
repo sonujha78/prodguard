@@ -1,0 +1,44 @@
+{{- if .Values.rollout.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" . | nindent 6 }}
+  template:
+    {{- include "app.podTemplate" . | nindent 4 }}
+  strategy:
+    canary:
+      stableService: {{ .Release.Name }}
+      canaryService: {{ .Release.Name }}-canary
+      maxSurge: 1
+      maxUnavailable: 0
+      trafficRouting:
+        nginx:
+          stableIngress: {{ .Release.Name }}
+      steps:
+        - setWeight: 20
+        - analysis:
+            templates:
+              - templateName: {{ .Release.Name }}-canary-health
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: {{ .Release.Name }}-canary-health
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+{{- end }}
