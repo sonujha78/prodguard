@@ -1,0 +1,22 @@
+controllerManager:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+chaosDaemon:
+  # kind nodes run containerd
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+dashboard:
+  create: false
+dnsServer:
+  create: false
