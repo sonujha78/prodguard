@@ -54,7 +54,13 @@ alertmanager:
     receivers:
       - name: "null"
       - name: oncall-critical
+        webhook_configs:
+          - url: http://remediator.apps.svc.cluster.local:8080/alerts
+            send_resolved: false
       - name: team-warning
+        webhook_configs:
+          - url: http://remediator.apps.svc.cluster.local:8080/alerts
+            send_resolved: false
   alertmanagerSpec:
     resources:
       requests:

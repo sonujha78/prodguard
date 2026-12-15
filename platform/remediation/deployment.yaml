@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remediator
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: remediator
+    app.kubernetes.io/part-of: prodguard
+spec:
+  replicas: 1
+  # One instance only: the cooldown state lives in memory
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: remediator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: remediator
+        app.kubernetes.io/part-of: prodguard
+    spec:
+      serviceAccountName: remediator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/sonujha78/prodguard-remediator:sha-0000000
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - { name: DRY_RUN, value: "false" }
+            - { name: COOLDOWN_SECONDS, value: "1800" }
+            - { name: MAX_ACTIONS_PER_HOUR, value: "6" }
+            - { name: DIAG_NAMESPACES, value: "apps,data" }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: remediator
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: remediator
+    app.kubernetes.io/part-of: prodguard
+spec:
+  selector:
+    app.kubernetes.io/name: remediator
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: remediator
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: remediator
+    app.kubernetes.io/part-of: prodguard
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: remediator
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
