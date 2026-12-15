@@ -22,3 +22,12 @@ argocd-tune:
 	kubectl patch cm argocd-cmd-params-cm -n argocd --type merge -p '{"data":{"controller.repo.server.timeout.seconds":"180"}}'
 	kubectl set env deploy/argocd-repo-server -n argocd ARGOCD_EXEC_TIMEOUT=150s
 	kubectl rollout restart statefulset/argocd-application-controller -n argocd
+
+dev-preflight:
+	./scripts/dev.sh preflight
+
+dev-forward:
+	./scripts/dev.sh forward
+
+dev-status:
+	./scripts/dev.sh status
