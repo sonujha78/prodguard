@@ -5,7 +5,7 @@ image:
 containerPort: 8080
 
 env:
-  PAYMENTS_URL: http://payments-svc-typo:8081
+  PAYMENTS_URL: http://payments-svc:8081
   PAYMENTS_TIMEOUT_SECONDS: "2"
   LOG_LEVEL: INFO
   RELEASE_NOTE: canary-test-1
