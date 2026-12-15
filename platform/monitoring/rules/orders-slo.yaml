@@ -1,0 +1,104 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: orders-slo
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: prodguard
+spec:
+  groups:
+    - name: orders-slo-recording
+      interval: 30s
+      rules:
+        - record: orders:sli_error_ratio:rate5m
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[5m])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[5m]))
+        - record: orders:sli_error_ratio:rate30m
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[30m])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[30m]))
+        - record: orders:sli_error_ratio:rate1h
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[1h])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[1h]))
+        - record: orders:sli_error_ratio:rate2h
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[2h])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[2h]))
+        - record: orders:sli_error_ratio:rate6h
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[6h])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[6h]))
+        - record: orders:sli_error_ratio:rate1d
+          expr: |
+            (sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST",status=~"5.."}[1d])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="orders-api",path="/orders",method="POST"}[1d]))
+        - record: orders:latency_p95:5m
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="orders-api",path="/orders",method="POST"}[5m])))
+    - name: orders-slo-alerts
+      rules:
+        - alert: OrdersErrorBudgetBurnFast
+          expr: orders:sli_error_ratio:rate1h > 0.072 and orders:sli_error_ratio:rate5m > 0.072
+          for: 2m
+          labels:
+            severity: critical
+            slo: orders-availability
+          annotations:
+            summary: "orders-api is burning its error budget 14.4x too fast"
+            description: "5xx ratio on POST /orders is {{ $value | humanizePercentage }} over 1h (SLO 99.5%). At this rate the monthly budget is gone in about 2 days."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/orders-error-budget-burn.md
+        - alert: OrdersErrorBudgetBurnMedium
+          expr: orders:sli_error_ratio:rate6h > 0.03 and orders:sli_error_ratio:rate30m > 0.03
+          for: 15m
+          labels:
+            severity: warning
+            slo: orders-availability
+          annotations:
+            summary: "orders-api is burning its error budget 6x too fast"
+            description: "5xx ratio on POST /orders is {{ $value | humanizePercentage }} over 6h (SLO 99.5%)."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/orders-error-budget-burn.md
+        - alert: OrdersErrorBudgetBurnSlow
+          expr: orders:sli_error_ratio:rate1d > 0.015 and orders:sli_error_ratio:rate2h > 0.015
+          for: 1h
+          labels:
+            severity: warning
+            slo: orders-availability
+          annotations:
+            summary: "orders-api is slowly burning its error budget (3x)"
+            description: "5xx ratio on POST /orders is {{ $value | humanizePercentage }} over 1d (SLO 99.5%)."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/orders-error-budget-burn.md
+        - alert: OrdersLatencyP95High
+          expr: orders:latency_p95:5m > 0.5
+          for: 5m
+          labels:
+            severity: warning
+            slo: orders-latency
+          annotations:
+            summary: "orders-api p95 latency is above 500 ms"
+            description: "p95 of POST /orders is {{ $value | humanizeDuration }} over 5m."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/orders-high-latency.md
+        - alert: OrdersDatabaseErrors
+          expr: sum(increase(orders_failed_total{job="orders-api",reason="database"}[5m])) > 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "orders-api cannot write to the database"
+            description: "{{ $value }} orders failed with a database error in the last 5m."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/database-unavailable.md
+        - alert: PostgresBackupStale
+          expr: time() - max(kube_cronjob_status_last_successful_time{namespace="data",cronjob="postgres-backup"}) > 28800
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Last successful Postgres backup is older than 8 hours"
+            description: "The backup runs every 6h, so the recovery point objective is being missed."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/postgres-backup-stale.md
