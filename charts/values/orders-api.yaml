@@ -8,6 +8,7 @@ env:
   PAYMENTS_URL: http://payments-svc:8081
   PAYMENTS_TIMEOUT_SECONDS: "2"
   LOG_LEVEL: INFO
+  RELEASE_NOTE: canary-test-1
   REDIS_URL: redis://redis.data.svc.cluster.local:6379/0
   DB_POOL_MAX: "5"
 
