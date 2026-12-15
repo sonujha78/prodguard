@@ -29,4 +29,9 @@ ingress:
 
 metrics:
   serviceMonitor:
+    enabled: false
+  podMonitor:
     enabled: true
+
+rollout:
+  enabled: true
