@@ -17,3 +17,8 @@ sealed-secrets:
 
 argocd:
 	kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+
+argocd-tune:
+	kubectl patch cm argocd-cmd-params-cm -n argocd --type merge -p '{"data":{"controller.repo.server.timeout.seconds":"180"}}'
+	kubectl set env deploy/argocd-repo-server -n argocd ARGOCD_EXEC_TIMEOUT=150s
+	kubectl rollout restart statefulset/argocd-application-controller -n argocd
