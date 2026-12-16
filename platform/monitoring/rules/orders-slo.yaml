@@ -102,3 +102,14 @@ spec:
             summary: "Last successful Postgres backup is older than 8 hours"
             description: "The backup runs every 6h, so the recovery point objective is being missed."
             runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/postgres-backup-stale.md
+        - alert: ContainerOOMKilled
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace=~"apps|data"}[10m]) > 0
+            and on (namespace, pod, container)
+            kube_pod_container_status_last_terminated_reason{reason="OOMKilled",namespace=~"apps|data"} == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: "A container was OOMKilled"
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) was killed for exceeding its memory limit."
+            runbook_url: https://github.com/sonujha78/prodguard/blob/main/runbooks/container-oomkilled.md
